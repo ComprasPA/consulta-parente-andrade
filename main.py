@@ -1488,7 +1488,8 @@ if tem_busca_ativa:
         except Exception as e:
             st.markdown(f'<div class="custom-error-red">⚠️ Erro ao processar os dados da busca: {e}</div>', unsafe_allow_html=True)
 else:
-    st.markdown('<div class="custom-welcome-salutation">👋 Olá! Seja bem-vindo ao Portal de Gestão de Compras. Utilize os Filtros Avançados acima para pesquisar.</div>', unsafe_allow_html=True)
+    # Sem busca ainda: a saudação ocupa só a altura do texto (antes preenchia a tela e empurrava os Cards de Follow Up pra baixo)
+    st.markdown('<style>.custom-welcome-salutation { min-height: 0 !important; padding: 16px 24px !important; margin-top: 12px !important; }</style><div class="custom-welcome-salutation">👋 Olá! Seja bem-vindo ao Portal de Gestão de Compras. Utilize os Filtros Avançados acima para pesquisar.</div>', unsafe_allow_html=True)
 
 # 9.5 FUNIL DE FOLLOW UP - abaixo da tabela, com os MESMOS filtros dela (pedido, SC, centro de custo,
 # status, data, CNPJ): com busca ativa usa o df_final filtrado; sem busca, a base inteira. Só espelha o
