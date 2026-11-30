@@ -129,17 +129,17 @@ class TestCompras:
 
 
     def test_pendente_de_aprovacao_conta_dias_corridos(self):
-        # pedido de 16/11 ainda sem aprovação; hoje 25/11 => 9 dias corridos; rotineira, limite 01/12 => no prazo
+        # pedido de 16/11 ainda sem aprovação; hoje 25/11 => 9 dias corridos, sem vencimento
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="ROTINEIRA", dped="16/11/2026")])[0]
         assert c["pz_txt"] == "Pend Aprov há 9d" and c["sub"] == "Sem aprovação"
-        assert (c["pz_cls"], c["atrasado"]) == ("ok", False)
+        assert (c["pz_cls"], c["atrasado"]) == ("none", False)
 
-    def test_pendente_de_aprovacao_emergencial_tambem_em_dias_corridos(self):
-        # aprovação de pedido é toda em dias corridos: emergencial = 3 dias corridos
+    def test_pendente_de_aprovacao_nunca_vence_nem_para_emergencial(self):
+        # pendente de aprovação não tem vencimento: só conta os dias, sem cor de prazo e fora do "Só atrasados"
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="EMERGENCIAL", dped="13/11/2026")])[0]
-        assert c["pz_txt"] == "Pend Aprov há 12d" and c["atrasado"] and c["pz_cls"] == "late"
+        assert c["pz_txt"] == "Pend Aprov há 12d" and not c["atrasado"] and c["pz_cls"] == "none" and c["folga"] is None
         d = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="11", crit="EMERGENCIAL", dped="23/11/2026")])[0]
-        assert (d["pz_cls"], d["atrasado"]) == ("soon", False)  # limite 26/11 (3 corridos), resta 1d
+        assert (d["pz_cls"], d["atrasado"]) == ("none", False)
 
     def test_pendente_outras_criticidades_dias_corridos(self):
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="COMPRA DIRETA", dped="13/11/2026")])[0]
