@@ -157,7 +157,7 @@ class TestCompras:
         # pedido não tem vencimento: sem dias, sem cor de prazo, nunca atrasado, qualquer criticidade
         c = cartoes([linha(status="APROVADO", pedido="10", crit=crit, dped=dped)])[0]
         assert c["sub"] == "Aprovado, não enviado"
-        assert (c["pz_txt"], c["pz_cls"], c["atrasado"], c["folga"]) == ("Aprovado", "none", False, None)
+        assert (c["pz_txt"], c["pz_cls"], c["atrasado"], c["folga"]) == ("Aprovado", "ok", False, None)  # "ok" = fonte verde
 
 
 class TestLogistica:

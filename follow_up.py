@@ -301,10 +301,10 @@ def _finalizar(g, hoje):
             # sem aprovação = só os dias corridos desde a emissão; aprovado (não enviado) = só o texto "Aprovado".
             # Sem cor de prazo e nunca "atrasado". (A regra de prazo por criticidade vale só para solicitação.)
             if g.get("sub") == "Sem aprovação":
-                texto = texto_pendente_aprovacao(inicio, hoje) if inicio is not None else "Pend Aprov"
+                texto, classe = (texto_pendente_aprovacao(inicio, hoje) if inicio is not None else "Pend Aprov"), "none"
             else:
-                texto = "Aprovado"
-            classe, folga, atrasado = "none", None, False
+                texto, classe = "Aprovado", "ok"  # "ok" = verde (só a cor: não é prazo)
+            folga, atrasado = None, False
         else:
             classe, texto, folga, atrasado = prazo_compras(inicio, g["crit"], hoje, uteis=True)
         emissao = inicio
