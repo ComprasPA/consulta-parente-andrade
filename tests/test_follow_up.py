@@ -131,26 +131,26 @@ class TestCompras:
     def test_pendente_de_aprovacao_conta_dias_corridos(self):
         # pedido de 16/11 ainda sem aprovação; hoje 25/11 => 9 dias corridos; rotineira, limite 01/12 => no prazo
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="ROTINEIRA", dped="16/11/2026")])[0]
-        assert c["pz_txt"] == "Pendente há 9 dias" and c["sub"] == "Sem aprovação"
+        assert c["pz_txt"] == "Pend Aprov há 9d" and c["sub"] == "Sem aprovação"
         assert (c["pz_cls"], c["atrasado"]) == ("ok", False)
 
     def test_pendente_de_aprovacao_emergencial_tambem_em_dias_corridos(self):
         # aprovação de pedido é toda em dias corridos: emergencial = 3 dias corridos
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="EMERGENCIAL", dped="13/11/2026")])[0]
-        assert c["pz_txt"] == "Pendente há 12 dias" and c["atrasado"] and c["pz_cls"] == "late"
+        assert c["pz_txt"] == "Pend Aprov há 12d" and c["atrasado"] and c["pz_cls"] == "late"
         d = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="11", crit="EMERGENCIAL", dped="23/11/2026")])[0]
         assert (d["pz_cls"], d["atrasado"]) == ("soon", False)  # limite 26/11 (3 corridos), resta 1d
 
     def test_pendente_outras_criticidades_dias_corridos(self):
         c = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="10", crit="COMPRA DIRETA", dped="13/11/2026")])[0]
-        assert c["pz_txt"] == "Pendente há 12 dias" and not c["atrasado"]
+        assert c["pz_txt"] == "Pend Aprov há 12d" and not c["atrasado"]
 
     def test_pendente_singular_e_hoje(self):
         um = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="1", crit="ROTINEIRA", dped="24/11/2026")])[0]
         hoje = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="2", crit="ROTINEIRA", dped="25/11/2026")])[0]
         emerg = cartoes([linha(status="PENDENTE DE APROVAÇÃO", pedido="3", crit="EMERGENCIAL", dped="24/11/2026")])[0]
-        assert um["pz_txt"] == "Pendente há 1 dia" and hoje["pz_txt"] == "Pendente desde hoje"
-        assert emerg["pz_txt"] == "Pendente há 1 dia"
+        assert um["pz_txt"] == "Pend Aprov há 1d" and hoje["pz_txt"] == "Pend Aprov desde hoje"
+        assert emerg["pz_txt"] == "Pend Aprov há 1d"
 
     def test_aprovado_nao_enviado_mantem_o_texto_de_prazo(self):
         c = cartoes([linha(status="APROVADO", pedido="10", crit="EMERGENCIAL", dped="13/11/2026")])[0]

@@ -157,9 +157,9 @@ def prazo_compras(inicio, criticidade, hoje, uteis=True):
 
 
 def texto_pendente_aprovacao(inicio, hoje):
-    """"Pendente há N dias": tempo que o pedido está esperando aprovação, sempre em dias CORRIDOS."""
+    """"Pend Aprov há Nd": tempo que o pedido está esperando aprovação, sempre em dias CORRIDOS."""
     n = (hoje - inicio).days if hoje > inicio else 0
-    return "Pendente desde hoje" if n == 0 else f"Pendente há {n} {'dia' if n == 1 else 'dias'}"
+    return "Pend Aprov desde hoje" if n == 0 else f"Pend Aprov há {n}d"
 
 
 def prazo_entrega(previsao, hoje):
