@@ -296,12 +296,17 @@ def _finalizar(g, hoje):
             inicio = min(g["datas_pedido"]) if g["datas_pedido"] else None
         else:
             inicio = min(g["datas_sc"]) if g["datas_sc"] else None
-        # aprovação de pedido (Pedido gerado) é toda em dias corridos; só a solicitação emergencial usa dias úteis
-        classe, texto, folga, atrasado = prazo_compras(inicio, g["crit"], hoje, uteis=(col_id != "PEDIDO GERADO"))
-        if col_id == "PEDIDO GERADO" and g.get("sub") == "Sem aprovação" and inicio is not None:
-            # pedido pendente de aprovação NÃO tem vencimento (decisão do usuário, 2026-11-29): o cartão só
-            # mostra há quantos dias corridos ele espera a aprovação, sem cor de prazo e nunca "atrasado"
-            classe, texto, folga, atrasado = "none", texto_pendente_aprovacao(inicio, hoje), None, False
+        if col_id == "PEDIDO GERADO":
+            # PEDIDO não entra na regra emergencial/rotineira e não tem vencimento (decisão do usuário, 2026-11-29):
+            # sem aprovação = só os dias corridos desde a emissão; aprovado (não enviado) = só o texto "Aprovado".
+            # Sem cor de prazo e nunca "atrasado". (A regra de prazo por criticidade vale só para solicitação.)
+            if g.get("sub") == "Sem aprovação":
+                texto = texto_pendente_aprovacao(inicio, hoje) if inicio is not None else "Pend Aprov"
+            else:
+                texto = "Aprovado"
+            classe, folga, atrasado = "none", None, False
+        else:
+            classe, texto, folga, atrasado = prazo_compras(inicio, g["crit"], hoje, uteis=True)
         emissao = inicio
     elif bloco == BLOCO_ALMOX:
         emissao = min(g["datas_pedido"]) if g["datas_pedido"] else None

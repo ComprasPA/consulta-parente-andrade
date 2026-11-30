@@ -125,7 +125,7 @@ class TestCompras:
         por_pedido = {c["pedido"]: c for c in cs}
         assert por_pedido["10"]["col"] == por_pedido["11"]["col"] == "PEDIDO GERADO"
         assert por_pedido["10"]["sub"] == "Sem aprovação" and por_pedido["11"]["sub"] == "Aprovado, não enviado"
-        assert por_pedido["11"]["atrasado"]  # rotineira há 24 dias
+        assert not por_pedido["11"]["atrasado"]  # pedido não entra na regra emergencial/rotineira
 
 
     def test_pendente_de_aprovacao_conta_dias_corridos(self):
@@ -152,9 +152,12 @@ class TestCompras:
         assert um["pz_txt"] == "Pend Aprov há 1d" and hoje["pz_txt"] == "Pend Aprov desde hoje"
         assert emerg["pz_txt"] == "Pend Aprov há 1d"
 
-    def test_aprovado_nao_enviado_mantem_o_texto_de_prazo(self):
-        c = cartoes([linha(status="APROVADO", pedido="10", crit="EMERGENCIAL", dped="13/11/2026")])[0]
-        assert c["pz_txt"] == "Atrasada 9d"  # limite 16/11 (3 dias corridos), hoje 25/11
+    @pytest.mark.parametrize("crit,dped", [("EMERGENCIAL", "13/11/2026"), ("ROTINEIRA", "01/09/2026"), ("", "24/11/2026")])
+    def test_aprovado_nao_enviado_so_diz_aprovado(self, crit, dped):
+        # pedido não tem vencimento: sem dias, sem cor de prazo, nunca atrasado, qualquer criticidade
+        c = cartoes([linha(status="APROVADO", pedido="10", crit=crit, dped=dped)])[0]
+        assert c["sub"] == "Aprovado, não enviado"
+        assert (c["pz_txt"], c["pz_cls"], c["atrasado"], c["folga"]) == ("Aprovado", "none", False, None)
 
 
 class TestLogistica:
