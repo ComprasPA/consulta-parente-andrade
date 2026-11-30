@@ -17,7 +17,7 @@ Regras de atraso (decisão do usuário):
                 Aprovação de pedido (Pedido gerado): tudo em dias corridos (emergencial 3, rotineira 15).
   Todos os demais prazos (Almoxarifado, Logística) são em dias corridos.
   Almoxarifado  Previsão de Entrega anterior a hoje e pedido ainda não recebido
-                (Enviado ao financeiro não tem prazo de vencimento).
+                (Enviado ao financeiro não tem prazo de vencimento: mostra só os dias desde o envio).
   Logística     Prev Log (ou, sem ela, a Previsão de Entrega) anterior a hoje e ainda não
                 entregue na obra.
 
@@ -162,6 +162,16 @@ def texto_pendente_aprovacao(inicio, hoje):
     return "Pend Aprov desde hoje" if n == 0 else f"Pend Aprov há {n}d"
 
 
+def texto_enviado_financeiro(envio, hoje):
+    """"Enviado ao financeiro há N dias": só uma contagem de dias corridos, não é prazo. Sem data de envio, nada."""
+    if envio is None:
+        return ""
+    n = (hoje - envio).days
+    if n <= 0:
+        return "Enviado hoje"
+    return f"Enviado há {n} {'dia' if n == 1 else 'dias'}"
+
+
 def prazo_entrega(previsao, hoje):
     """(classe, texto, folga, atrasado) pela data de previsão (Almoxarifado e Logística)."""
     if previsao is None:
@@ -197,6 +207,7 @@ def montar_cards(df, hoje=None):
     c_cond, c_qtd, c_preco = col("CONDICAO PAGAMENTO"), col("QTD"), col("PRECO UNITARIO")
     c_cc, c_dped, c_log = col("CENTRO DE CUSTO"), col("DATA PEDIDO"), col("LOGISTICA")
     c_plog, c_crit, c_dsc, c_desc = col("PREV LOG"), col("CRITICIDADE"), col("DATA SC"), col("DESCRICAO")
+    c_envio = col("ENVIO")  # data em que o pedido foi enviado ao financeiro
 
     status_k = df[c_status].map(_chave)
     log_k = df[c_log].map(_chave) if c_log else pd.Series("", index=df.index)
@@ -254,7 +265,7 @@ def montar_cards(df, hoje=None):
             g = grupos[chave_grupo] = {
                 "col": col_id, "bloco": _BLOCO_POR_ID[col_id], "pedido": pedido, "scs": [], "fornecedor": "", "descricao": "",
                 "valor": 0.0, "itens": 0, "cc": "", "crit": "", "previsoes": [], "entregas": [], "prev_log": [],
-                "datas_pedido": [], "datas_sc": [], **extra,
+                "datas_pedido": [], "datas_sc": [], "envios": [], **extra,
             }
         g["itens"] += 1
         if sc and sc not in g["scs"]:
@@ -269,7 +280,7 @@ def montar_cards(df, hoje=None):
             g["cc"] = str(linha[c_cc]).strip()
         if c_crit and not g["crit"]:
             g["crit"] = str(linha[c_crit]).strip()
-        for lista, coluna in ((g["previsoes"], c_prev), (g["prev_log"], c_plog), (g["datas_pedido"], c_dped), (g["datas_sc"], c_dsc)):
+        for lista, coluna in ((g["previsoes"], c_prev), (g["prev_log"], c_plog), (g["datas_pedido"], c_dped), (g["datas_sc"], c_dsc), (g["envios"], c_envio)):
             if coluna:
                 d = _data(linha[coluna])
                 if d:
@@ -313,8 +324,10 @@ def _finalizar(g, hoje):
         if col_id == "ATENDIDO":
             classe, texto, folga, atrasado = "done", ("Entregue " + entrega.strftime("%d/%m")) if entrega else "Atendido", None, False
         elif col_id == "ENVIADO AO FINANCEIRO":
-            # etapa do financeiro: não tem prazo de vencimento (sem indicador e nunca atrasado)
-            classe, texto, folga, atrasado = "none", "", None, False
+            # etapa do financeiro: não tem prazo de vencimento (nunca atrasado); mostra só a contagem de dias
+            # corridos desde que o pedido foi enviado ao financeiro (coluna ENVIO)
+            envio = min(g["envios"]) if g["envios"] else None
+            classe, texto, folga, atrasado = "none", texto_enviado_financeiro(envio, hoje), None, False
         else:
             classe, texto, folga, atrasado = prazo_entrega(previsao, hoje)
     else:  # Logística

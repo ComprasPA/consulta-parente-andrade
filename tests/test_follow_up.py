@@ -61,9 +61,21 @@ class TestAlmoxarifado:
         c = cartoes([linha(prev=prev)])[0]
         assert (c["pz_cls"], c["pz_txt"], c["atrasado"]) == (classe, texto, atrasado)
 
-    def test_enviado_ao_financeiro_nao_tem_prazo_de_vencimento(self):
-        c = cartoes([linha(status="ENVIADO AO FINANCEIRO", prev="01/07/2026")])[0]  # previsão antiga: não conta
-        assert (c["pz_txt"], c["pz_cls"], c["atrasado"], c["folga"]) == ("", "none", False, None)
+    def test_enviado_ao_financeiro_so_conta_dias_desde_o_envio(self):
+        df = df_de([linha(status="ENVIADO AO FINANCEIRO", prev="01/07/2026")])  # previsão antiga: não conta como atraso
+        df["ENVIO"] = "15/11/2026"
+        c = fu.montar_cards(df, HOJE)[0]
+        assert (c["pz_txt"], c["pz_cls"], c["atrasado"], c["folga"]) == ("Enviado há 10 dias", "none", False, None)
+
+    def test_enviado_ao_financeiro_singular_hoje_e_sem_data(self):
+        for envio, esperado in (("24/11/2026", "Enviado há 1 dia"), ("25/11/2026", "Enviado hoje"), ("", "")):
+            df = df_de([linha(status="ENVIADO AO FINANCEIRO")])
+            df["ENVIO"] = envio
+            assert fu.montar_cards(df, HOJE)[0]["pz_txt"] == esperado
+
+    def test_enviado_ao_financeiro_sem_coluna_envio_nao_quebra(self):
+        c = cartoes([linha(status="ENVIADO AO FINANCEIRO")])[0]
+        assert c["pz_txt"] == "" and not c["atrasado"]
 
     def test_atendido_nunca_e_atrasado(self):
         c = cartoes([linha(status="ATENDIDO", prev="01/11/2026", entrega="20/11/2026")])[0]
