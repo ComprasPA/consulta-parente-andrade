@@ -700,10 +700,24 @@ DICIONARIO_COLUNAS_EXATAS = [
     {"planilha": ["PREV LOG"], "tela": "Prev Log", "tipo": "data"}
 ]
 
+def filtro_fornecedor_ativo():
+    """Fornecedor escolhido em Filtros Avançados. O filtro só existe para Almoxarifado e Gestor
+    (logados): fora desses perfis o valor guardado não vale (ninguém veria o campo para limpar)."""
+    if st.session_state.get("autenticado") and st.session_state.get("departamento_ativo") in ("almoxarifado", "gestor"):
+        return str(st.session_state.get("filtro_forn_val", "") or "").strip()
+    return ""
+
+
 def aplicar_filtros(df_pc):
     """Aplica os filtros ativos (lidos do session_state) e devolve (df_final, colunas_normalizadas)."""
     df_final = df_pc.copy()
     colunas_normalizadas = {c.upper().strip().replace('Í', 'I').replace('Ã', 'A').replace('Ç', 'C'): c for c in df_final.columns}
+
+    fornecedor_escolhido = filtro_fornecedor_ativo()
+    if fornecedor_escolhido:
+        col_forn_filtro = colunas_normalizadas.get("FORNECEDOR")
+        if col_forn_filtro:
+            df_final = df_final[df_final[col_forn_filtro].astype(str).str.strip() == fornecedor_escolhido]
 
     if st.session_state.filtro_pc_val:
         pc_termo = str(st.session_state.filtro_pc_val).strip()
@@ -902,6 +916,8 @@ if "filtro_pc_val" not in st.session_state:
     st.session_state.filtro_pc_val = ""
 if "filtro_cnpj_val" not in st.session_state:
     st.session_state.filtro_cnpj_val = ""
+if "filtro_forn_val" not in st.session_state:
+    st.session_state.filtro_forn_val = ""
 if "filtro_sc_val" not in st.session_state:
     st.session_state.filtro_sc_val = ""
 if "filtro_cc_val" not in st.session_state:
@@ -919,7 +935,7 @@ if "editor_key_counter" not in st.session_state:
 
 # Pré-cálculo do relatório (pra habilitar o botão Baixar Relatório dentro dos Filtros Avançados,
 # com o resultado da busca mais recente - sem isso o botão mostraria dado de uma busca anterior)
-tem_busca_ativa = st.session_state.filtro_pc_val or st.session_state.filtro_cnpj_val or st.session_state.filtro_sc_val or st.session_state.filtro_cc_val or st.session_state.filtro_status_val != "Todos" or bool(st.session_state.filtro_data_val)
+tem_busca_ativa = st.session_state.filtro_pc_val or st.session_state.filtro_cnpj_val or filtro_fornecedor_ativo() or st.session_state.filtro_sc_val or st.session_state.filtro_cc_val or st.session_state.filtro_status_val != "Todos" or bool(st.session_state.filtro_data_val)
 
 relatorio_bytes = None
 if tem_busca_ativa and not df_pc.empty:
@@ -936,6 +952,8 @@ if tem_busca_ativa and not df_pc.empty:
 
 col_cc_bruto = next((c for c in df_pc.columns if c.upper().strip() == "CENTRO DE CUSTO"), None) if not df_pc.empty else None
 OPCOES_CENTRO_CUSTO = sorted({str(v).strip() for v in df_pc[col_cc_bruto] if str(v).strip()}) if col_cc_bruto else []
+col_forn_bruto = next((c for c in df_pc.columns if c.upper().strip() == "FORNECEDOR"), None) if not df_pc.empty else None
+OPCOES_FORNECEDOR = sorted({str(v).strip() for v in df_pc[col_forn_bruto] if str(v).strip()}, key=str.upper) if col_forn_bruto else []
 
 rotulo_seta = "Filtros Avançados ▲" if st.session_state.gaveta_aberta else "Filtros Avançados ▼"
 
@@ -972,16 +990,33 @@ with st.expander(rotulo_seta, expanded=st.session_state.gaveta_aberta):
 
         st.write("")
         
-        esp0, espb, b1, b2, b3, b4 = st.columns([1.6, 1, 1, 1, 1, 1])
+        if mostrar_filtro_cnpj:
+            # Almoxarifado/Gestor: o filtro de Fornecedor ocupa o espaço à esquerda do botão Pesquisar
+            esp0, b1, b2, b3, b4 = st.columns([2.6, 1, 1, 1, 1])
+            espb = None
+        else:
+            esp0, espb, b1, b2, b3, b4 = st.columns([1.6, 1, 1, 1, 1, 1])
         with esp0:
-            st.markdown('<div class="espacador-form">&nbsp;</div>', unsafe_allow_html=True)
-        with espb:
-            st.markdown('<div class="espacador-form">&nbsp;</div>', unsafe_allow_html=True)
+            if mostrar_filtro_cnpj:
+                _forn_salvo = st.session_state.filtro_forn_val
+                filtro_forn = st.selectbox(
+                    "Fornecedor:", options=OPCOES_FORNECEDOR,
+                    index=OPCOES_FORNECEDOR.index(_forn_salvo) if _forn_salvo in OPCOES_FORNECEDOR else None,
+                    placeholder="Fornecedor (todos)...", label_visibility="collapsed",
+                    help="Filtra a tabela e o Funil de Follow Up por um fornecedor.",
+                )
+            else:
+                filtro_forn = st.session_state.filtro_forn_val
+                st.markdown('<div class="espacador-form">&nbsp;</div>', unsafe_allow_html=True)
+        if espb is not None:
+            with espb:
+                st.markdown('<div class="espacador-form">&nbsp;</div>', unsafe_allow_html=True)
         with b1:
             btn_pesquisar = st.form_submit_button("🔍 Pesquisar", use_container_width=True, type="primary")
             if btn_pesquisar:
                 st.session_state.filtro_pc_val = filtro_pc
                 st.session_state.filtro_cnpj_val = filtro_cnpj
+                st.session_state.filtro_forn_val = filtro_forn or ""
                 st.session_state.filtro_sc_val = filtro_sc
                 st.session_state.filtro_cc_val = filtro_cc
                 st.session_state.filtro_status_val = filtro_status
@@ -995,6 +1030,7 @@ with st.expander(rotulo_seta, expanded=st.session_state.gaveta_aberta):
             if btn_limpar:
                 st.session_state.filtro_pc_val = ""
                 st.session_state.filtro_cnpj_val = ""
+                st.session_state.filtro_forn_val = ""
                 st.session_state.filtro_sc_val = ""
                 st.session_state.filtro_cc_val = []
                 st.session_state.filtro_status_val = "Todos"
