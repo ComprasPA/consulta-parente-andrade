@@ -1003,7 +1003,7 @@ with st.expander(rotulo_seta, expanded=st.session_state.gaveta_aberta):
                     "Fornecedor:", options=OPCOES_FORNECEDOR,
                     index=OPCOES_FORNECEDOR.index(_forn_salvo) if _forn_salvo in OPCOES_FORNECEDOR else None,
                     placeholder="Fornecedor (todos)...", label_visibility="collapsed",
-                    help="Filtra a tabela e o Funil de Follow Up por um fornecedor.",
+                    help="Filtra a tabela e os Cards de Follow Up por um fornecedor.",
                 )
             else:
                 filtro_forn = st.session_state.filtro_forn_val
@@ -1504,7 +1504,7 @@ try:
         _df_funil = aplicar_filtros(df_pc)[0] if tem_busca_ativa else df_pc
         _funil_tela.renderizar_funil(_df_funil)
 except Exception as _e_funil:
-    st.warning(f"⚠️ Funil de Follow Up indisponível no momento: {_e_funil}")
+    st.warning(f"⚠️ Cards de Follow Up indisponíveis no momento: {_e_funil}")
 
 # 10. RODAPÉ INSTITUCIONAL
 renderizar_rodape()

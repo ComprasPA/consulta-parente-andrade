@@ -96,14 +96,14 @@ fieldset.mostrar { border: 0; padding: 0; margin: 0; display: flex; align-items:
 <body>
 <div class="app">
   <header class="bar">
-    <h2>Funil de Follow Up</h2>
+    <h2>Cards de Follow Up</h2>
     <span class="esp"></span>
     <fieldset class="mostrar"><legend>Mostrar na tela</legend><span class="rot" aria-hidden="true">Mostrar na tela</span><div class="checks" id="checks"></div></fieldset>
   </header>
 
   <div class="hbar" id="hbar" role="scrollbar" aria-controls="board" aria-orientation="horizontal" aria-label="Rolagem horizontal do quadro" tabindex="0" hidden><div class="track"><div class="thumb" id="thumb"></div></div></div>
   <div class="quadro">
-    <main class="board" id="board" aria-label="Quadro de follow up por status"></main>
+    <main class="board" id="board" aria-label="Cards de follow up por status"></main>
     <div class="vbar oculta" id="vbar" role="scrollbar" aria-controls="board" aria-orientation="vertical" aria-label="Rolagem vertical do quadro" tabindex="0"><div class="track"><div class="thumb" id="vthumb"></div></div></div>
   </div>
 
@@ -190,9 +190,9 @@ fieldset.mostrar { border: 0; padding: 0; margin: 0; display: flex; align-items:
       board.appendChild(g);
     });
     var r = document.getElementById("resumo");
-    r.innerHTML = "<span><b>" + vis.length + "</b> cartões no funil</span><span><b>" + fmoeda(vis.reduce(function (s, x) { return s + x.valor; }, 0)) +
+    r.innerHTML = "<span><b>" + vis.length + "</b> cards no quadro</span><span><b>" + fmoeda(vis.reduce(function (s, x) { return s + x.valor; }, 0)) +
       "</b></span><span><b>" + vis.filter(function (x) { return x.atrasado; }).length + "</b> atrasados</span>";
-    document.getElementById("aviso").innerHTML = "Somente visualização. O funil acompanha os <b>filtros do portal</b> (pedido, SC, centro de custo, status, data): " +
+    document.getElementById("aviso").innerHTML = "Somente visualização. Os cards acompanham os <b>filtros do portal</b> (pedido, SC, centro de custo, status, data): " +
       "para mudar o status de um pedido, altere na tabela do portal e o cartão muda de coluna aqui. Em <b>Compras</b> cada cartão é uma solicitação (SC); " +
       "em <b>Pedido gerado</b> ficam os pedidos sem aprovação ou aprovados e ainda não enviados. Pedido com situação de <b>Logística</b> preenchida aparece só nas colunas de Logística.";
   }

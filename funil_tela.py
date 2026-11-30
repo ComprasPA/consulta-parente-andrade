@@ -64,4 +64,4 @@ def renderizar_funil(df, hoje=None):
         tema = st.session_state.get("tema", "claro")
         components.html(montar_html(cards, tema), height=ALTURA_INICIAL, scrolling=False)
     except Exception as e:  # noqa: BLE001
-        st.warning(f"⚠️ Funil de Follow Up indisponível no momento: {e}")
+        st.warning(f"⚠️ Cards de Follow Up indisponíveis no momento: {e}")
