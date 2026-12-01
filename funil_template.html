@@ -111,7 +111,7 @@ fieldset.mostrar { border: 0; padding: 0; margin: 0; display: flex; align-items:
   <div class="aviso" id="aviso"></div>
   <p class="legend">
     <span style="color:var(--late)">● Atrasado (Almoxarifado e Logística): previsão de entrega anterior a hoje e pedido ainda não recebido (Enviado ao financeiro não tem prazo)</span>
-    <span style="color:var(--late)">● Atrasado (Compras): solicitação emergencial além de 3 dias úteis; demais solicitações além de 15 dias corridos; pedido gerado não tem vencimento (não entra na regra emergencial/rotineira): pendente de aprovação mostra os dias desde a emissão e aprovado mostra só “Aprovado”</span>
+    <span style="color:var(--late)">● Atrasado (Compras): solicitação emergencial além de 3 dias úteis; compra direta além de 5 dias úteis; rotineira além de 15 dias corridos; pedido gerado não tem vencimento (não entra na regra emergencial/rotineira): pendente de aprovação mostra os dias desde a emissão e aprovado mostra só “Aprovado”</span>
     <span style="color:var(--soon)">● Vence em até 3 dias</span>
     <span style="color:var(--ok)">● No prazo</span>
     <span style="color:var(--done)">● Concluído / sem previsão</span>
@@ -147,7 +147,11 @@ fieldset.mostrar { border: 0; padding: 0; margin: 0; display: flex; align-items:
     var tags = "";
     if (!ehSolic && c.scs.length) tags += '<span class="tag">SC ' + esc(c.scs.slice(0, 2).join(", ")) + (c.scs.length > 2 ? "…" : "") + "</span>";
     // cartão de pedido: só a criticidade; cartão de solicitação: criticidade com o prazo
-    if (c.crit) tags += '<span class="tag st">' + (c.crit === "EMERGENCIAL" ? "Emergencial" : "Rotineira") + (ehSolic ? (c.crit === "EMERGENCIAL" ? " · 3 dias úteis" : " · 15 dias") : "") + "</span>";
+    if (c.crit) {
+      var rotCrit = c.crit === "EMERGENCIAL" ? "Emergencial" : (c.crit === "COMPRA DIRETA" ? "Compra direta" : "Rotineira");
+      var prazoCrit = c.crit === "EMERGENCIAL" ? " · 3 dias úteis" : (c.crit === "COMPRA DIRETA" ? " · 5 dias úteis" : " · 15 dias");
+      tags += '<span class="tag st">' + rotCrit + (ehSolic ? prazoCrit : "") + "</span>";
+    }
     if (c.sub) tags += '<span class="tag st">' + esc(c.sub) + "</span>";
     if (c.cc) tags += '<span class="tag">CC ' + esc(c.cc) + "</span>";
     if (c.st_orig) tags += '<span class="tag st">Status: ' + esc(c.st_orig) + "</span>";
@@ -170,7 +174,7 @@ fieldset.mostrar { border: 0; padding: 0; margin: 0; display: flex; align-items:
     ativos.forEach(function (nome) {
       var cols = COLUNAS.filter(function (c) { return c.bloco === nome; });
       var qtdAtr = DADOS.filter(function (c) { return c.bloco === nome && c.atrasado; }).length;
-      var dica = nome === "Compras" ? "Solicitação emergencial além de 3 dias úteis; demais além de 15 dias corridos. Pedido gerado não tem vencimento" : "Previsão de entrega anterior a hoje e pedido ainda não recebido";
+      var dica = nome === "Compras" ? "Solicitação emergencial além de 3 dias úteis; compra direta além de 5 dias úteis; rotineira além de 15 dias corridos. Pedido gerado não tem vencimento" : "Previsão de entrega anterior a hoje e pedido ainda não recebido";
       var g = document.createElement("section");
       g.className = "grupo"; g.style.setProperty("--n", cols.length);
       g.innerHTML = '<div class="grupo-tit"><span>' + esc(nome) + '</span><button type="button" class="chip" aria-pressed="' + estado.atraso[nome] + '" title="' + esc(dica) + '">Só atrasados (' + qtdAtr + ')</button></div><div class="cols"></div>';

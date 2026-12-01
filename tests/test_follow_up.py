@@ -122,7 +122,25 @@ class TestCompras:
         c = cartoes([self.sc(crit="ROTINEIRA", dsc="10/11/2026")])[0]  # limite 25/11
         assert (c["pz_cls"], c["pz_txt"]) == ("soon", "Vence hoje")
 
-    @pytest.mark.parametrize("crit", ["COMPRA DIRETA", "CORREÇÃO DE PROCESSO", ""])
+    def test_compra_direta_5_dias_uteis(self):
+        # aprovada na segunda 23/11: 5 dias úteis => segunda 30/11. Hoje é quarta 25/11 => resta 3 dias úteis => no prazo
+        c = cartoes([self.sc(crit="COMPRA DIRETA", dsc="23/11/2026")])[0]
+        assert (c["pz_cls"], c["pz_txt"], c["atrasado"], c["crit"]) == ("ok", "No prazo", False, "COMPRA DIRETA")
+        # aprovada na sexta 13/11: limite sexta 20/11; hoje 25/11 => 3 dias úteis de atraso
+        c = cartoes([self.sc(crit="COMPRA DIRETA", dsc="13/11/2026")])[0]
+        assert c["atrasado"] and c["pz_txt"] == "Atrasada 3 dias úteis"
+        # aprovada na quarta 18/11: limite quarta 25/11 => vence hoje
+        c = cartoes([self.sc(crit="COMPRA DIRETA", dsc="18/11/2026")])[0]
+        assert (c["pz_cls"], c["pz_txt"]) == ("soon", "Vence hoje")
+        # aprovada na quinta 19/11: limite quinta 26/11 => resta 1 dia útil
+        c = cartoes([self.sc(crit="COMPRA DIRETA", dsc="19/11/2026")])[0]
+        assert (c["pz_cls"], c["pz_txt"]) == ("soon", "Resta 1 dia útil")
+
+    def test_compras_direta_plural_vira_compra_direta(self):
+        c = cartoes([self.sc(crit="COMPRAS DIRETA", dsc="13/11/2026")])[0]
+        assert c["crit"] == "COMPRA DIRETA" and c["pz_txt"] == "Atrasada 3 dias úteis"
+
+    @pytest.mark.parametrize("crit", ["CORREÇÃO DE PROCESSO", ""])
     def test_outras_criticidades_nao_tem_prazo_nem_atraso(self, crit):
         c = cartoes([self.sc(crit=crit, dsc="01/09/2026")])[0]
         assert not c["atrasado"] and c["pz_cls"] == "none"

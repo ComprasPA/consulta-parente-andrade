@@ -13,7 +13,7 @@ Três blocos:
   Logística    situação da coluna LOGISTICA do pedido (4 etapas).
 
 Regras de atraso (decisão do usuário):
-  Compras       solicitação EMERGENCIAL: 3 dias úteis; demais solicitações: 15 dias corridos.
+  Compras       solicitação EMERGENCIAL: 3 dias úteis; COMPRA DIRETA: 5 dias úteis; ROTINEIRA: 15 dias corridos.
                 Aprovação de pedido (Pedido gerado): tudo em dias corridos (emergencial 3, rotineira 15).
   Todos os demais prazos (Almoxarifado, Logística) são em dias corridos.
   Almoxarifado  Previsão de Entrega anterior a hoje e pedido ainda não recebido
@@ -58,6 +58,7 @@ COLUNAS = [
 DIAS_ATENDIDO_VISIVEL = 30
 DIAS_AVISO_VENCIMENTO = 3          # Almoxarifado/Logística: "Em Nd" até 3 dias antes da previsão
 DIAS_UTEIS_EMERGENCIAL = 3
+DIAS_UTEIS_COMPRA_DIRETA = 5
 DIAS_CORRIDOS_ROTINEIRA = 15
 
 # Status que tiram o pedido do funil mesmo com a coluna LOGISTICA preenchida
@@ -120,15 +121,27 @@ def dias_uteis_entre(inicio, fim):
     return n
 
 
-def limite_compras(inicio, criticidade, uteis=True):
-    """Data limite de Compras. Solicitação (uteis=True): EMERGENCIAL = 3 dias úteis, ROTINEIRA = 15 dias corridos.
-    Aprovação de pedido (uteis=False): tudo em dias corridos (EMERGENCIAL = 3, ROTINEIRA = 15).
-    Outras criticidades (COMPRA DIRETA, CORREÇÃO DE PROCESSO, em branco) não têm prazo definido."""
+def _criticidade_norm(criticidade):
     c = _chave(criticidade)
+    return "COMPRA DIRETA" if c in ("COMPRAS DIRETA", "COMPRAS DIRETAS") else c
+
+
+def _conta_em_dias_uteis(criticidade, uteis):
+    """Só solicitação (uteis=True) EMERGENCIAL ou COMPRA DIRETA conta em dias úteis."""
+    return uteis and _criticidade_norm(criticidade) in ("EMERGENCIAL", "COMPRA DIRETA")
+
+
+def limite_compras(inicio, criticidade, uteis=True):
+    """Data limite de Compras. Solicitação (uteis=True): EMERGENCIAL = 3 dias úteis, COMPRA DIRETA = 5 dias úteis,
+    ROTINEIRA = 15 dias corridos. Aprovação de pedido (uteis=False): tudo em dias corridos.
+    Outras criticidades (CORREÇÃO DE PROCESSO, em branco) não têm prazo definido."""
+    c = _criticidade_norm(criticidade)
     if inicio is None:
         return None
     if c == "EMERGENCIAL":
         return somar_dias_uteis(inicio, DIAS_UTEIS_EMERGENCIAL) if uteis else inicio + timedelta(days=DIAS_UTEIS_EMERGENCIAL)
+    if c == "COMPRA DIRETA":
+        return somar_dias_uteis(inicio, DIAS_UTEIS_COMPRA_DIRETA) if uteis else inicio + timedelta(days=DIAS_UTEIS_COMPRA_DIRETA)
     if c == "ROTINEIRA":
         return inicio + timedelta(days=DIAS_CORRIDOS_ROTINEIRA)
     return None
@@ -141,7 +154,7 @@ def prazo_compras(inicio, criticidade, hoje, uteis=True):
     limite = limite_compras(inicio, criticidade, uteis)
     if limite is None:
         return "none", "Sem prazo definido", None, False
-    emerg = uteis and _chave(criticidade) == "EMERGENCIAL"  # só a solicitação emergencial conta em dias úteis
+    emerg = _conta_em_dias_uteis(criticidade, uteis)  # solicitação emergencial / compra direta contam em dias úteis
     folga = (limite - hoje).days
     if hoje > limite:
         n = dias_uteis_entre(limite, hoje) if emerg else (hoje - limite).days
@@ -353,7 +366,7 @@ def _finalizar(g, hoje):
         "valor": round(g["valor"], 2),
         "itens": g["itens"],
         "cc": g["cc"],
-        "crit": crit if crit in ("EMERGENCIAL", "ROTINEIRA") else "",
+        "crit": "COMPRA DIRETA" if crit in ("COMPRAS DIRETA", "COMPRAS DIRETAS") else (crit if crit in ("EMERGENCIAL", "ROTINEIRA", "COMPRA DIRETA") else ""),
         "sub": g.get("sub", ""),
         "st_orig": ROTULOS.get(g.get("st_orig", ""), g.get("st_orig", "")),
         "data": emissao.strftime("%d/%m") if emissao else "",
