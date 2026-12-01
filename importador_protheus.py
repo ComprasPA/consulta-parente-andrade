@@ -122,6 +122,12 @@ CAMPOS_MANUAIS_SOLICITACOES_IMPORT = ["STATUS"]
 # atualizar com a versao mais recente do arquivo do dia, sem excecao.
 # CRITICIDADE: o Totvs (MATA110) sempre prevalece quando traz valor (2026-11-23).
 CAMPOS_SEMPRE_SOBRESCREVE_SOLICITACOES_IMPORT = ("LEGENDA", "CRITICIDADE")
+# PEDIDO espelha o Totvs inclusive quando vem vazio (2026-12-01): Pedido
+# excluido no Totvs devolve a SC para cotacao, e o numero antigo preso na aba
+# Solicitacoes escondia a SC do painel (ex.: SC 141738 / PC 181293). So limpa
+# se o arquivo tiver a coluna de origem e o fallback da aba Pedidos (so
+# pedidos ativos) tambem nao achar nada.
+CAMPOS_ESPELHO_SOLICITACOES_IMPORT = ("PEDIDO",)
 
 
 def normalizar_nome_import(nome) -> str:
@@ -701,7 +707,7 @@ def processar_linhas_import(df_origem, mapa, cabecalho_destino, aliases, campos_
                              calcular_status=None, gatilho_status=None, campos_obrigatorios=(),
                              campos_sempre_sobrescreve=(), correcao_descricao=None,
                              mapa_pedidos_por_produto=None, confirma_atendido=None,
-                             status_forcado=None):
+                             status_forcado=None, campos_espelho=()):
     lookup_campo = construir_lookup_campo_import(list(mapa.keys()) + campos_manuais, aliases)
     col_status = resolver_coluna_real_import(cabecalho_destino, campo_status, {}) if campo_status else None
 
@@ -770,6 +776,11 @@ def processar_linhas_import(df_origem, mapa, cabecalho_destino, aliases, campos_
                 if campo_tela == "DATA LIBERAÇÃO" and valor_atual and voltou_para_aprovacao_import(linha_origem):
                     atualizacoes.append((info["row_num"], cabecalho_destino.index(col_real) + 1, ""))
                     alterou = True
+                    continue
+                if campo_tela in campos_espelho and config_campo["origem"] in df_origem.columns:
+                    if novo_valor != valor_atual:
+                        atualizacoes.append((info["row_num"], cabecalho_destino.index(col_real) + 1, novo_valor))
+                        alterou = True
                     continue
                 if campo_tela in campos_sempre_sobrescreve:
                     # Campos onde o arquivo do Totvs sempre prevalece, mesmo
@@ -1373,10 +1384,15 @@ def carregar_mapa_pedidos_por_produto_import(spreadsheet):
     idx_sol = cabecalho.index(col_sol)
     idx_produto = cabecalho.index(col_produto)
     idx_pedido = cabecalho.index(col_pedido)
+    idx_status = cabecalho.index("STATUS") if "STATUS" in cabecalho else None
+    excluido = normalizar_status_import(STATUS_EXCLUIDO_TOTVS_IMPORT)
 
     lookup = {}
     for linha in valores[1:]:
         if len(linha) <= max(idx_sol, idx_produto, idx_pedido):
+            continue
+        # Pedido excluido no Totvs nao conta como pedido da SC (2026-12-01).
+        if idx_status is not None and idx_status < len(linha) and normalizar_status_import(linha[idx_status]) == excluido:
             continue
         sol = fmt_solicitacao_import(linha[idx_sol])
         produto = fmt_produto_import(linha[idx_produto])
@@ -1501,6 +1517,7 @@ def processar_arquivo_sc_import(arquivo, spreadsheet):
         gatilho_status=GATILHO_STATUS_SOLICITACOES_IMPORT,
         campos_sempre_sobrescreve=CAMPOS_SEMPRE_SOBRESCREVE_SOLICITACOES_IMPORT,
         mapa_pedidos_por_produto=mapa_pedidos_por_produto,
+        campos_espelho=CAMPOS_ESPELHO_SOLICITACOES_IMPORT,
     )
     aplicar_no_google_sheets_import(worksheet, novas_linhas, atualizacoes)
     return len(novas_linhas), duplicadas, atualizadas

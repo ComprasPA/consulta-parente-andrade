@@ -1783,3 +1783,54 @@ class TestCriticidadeMata110:
 
         assert (5, col, "EMERGENCIAL") in rodar("Emergencial")
         assert not any(a[1] == col for a in rodar(""))
+
+
+class TestPedidoDaSolicitacaoEspelhaTotvs:
+    """2026-12-01: Pedido excluido no Totvs devolve a SC para cotacao; o numero
+    antigo na aba Solicitacoes escondia a SC do painel (SC 141738 / PC 181293)."""
+
+    CAB = ip.CABECALHO_SOLICITACOES_IMPORT + ["STATUS"]
+
+    def _rodar(self, pedido_totvs, pedido_atual, mapa=None, com_coluna=True):
+        atual = {c: "" for c in self.CAB}
+        atual.update({"SOLICITAÇÃO": "141738", "ITEM SC": "0001", "PRODUTO": "0000007927", "PEDIDO": pedido_atual})
+        indice = {("141738", "0001"): {"row_num": 9, "valores": atual}}
+        linha = {"Numero da SC": "141738", "Item da SC": "0001", "Produto": "0000007927"}
+        if com_coluna:
+            linha["Num. Pedido"] = pedido_totvs
+        return ip.processar_linhas_import(
+            pd.DataFrame([linha]), ip.MAPA_SOLICITACOES_IMPORT, self.CAB, {}, ip.CAMPOS_MANUAIS_SOLICITACOES_IMPORT,
+            ip.CHAVE_SOLICITACOES_IMPORT, indice,
+            mapa_pedidos_por_produto=mapa or {},
+            campos_espelho=ip.CAMPOS_ESPELHO_SOLICITACOES_IMPORT,
+        )[1]
+
+    @property
+    def col(self):
+        return self.CAB.index("PEDIDO") + 1
+
+    def test_totvs_sem_pedido_apaga_pedido_antigo(self):
+        assert (9, self.col, "") in self._rodar(None, "181293")
+
+    def test_totvs_com_outro_pedido_substitui(self):
+        assert (9, self.col, "182400") in self._rodar("182400", "181293")
+
+    def test_fallback_de_pedido_ativo_mantem(self):
+        atual = self._rodar(None, "181293", mapa={("141738", "0000007927"): "181293"})
+        assert not any(a[1] == self.col for a in atual)
+
+    def test_sem_coluna_no_arquivo_nao_apaga(self):
+        assert not any(a[1] == self.col for a in self._rodar(None, "181293", com_coluna=False))
+
+    def test_mapa_ignora_pedido_excluido(self):
+        class Ws:
+            def get_all_values(self):
+                return [["STATUS", "SOLICITAÇÃO", "PRODUTO", "PEDIDO"],
+                        ["EXCLUÍDO DO TOTVS", "141738", "0000007927", "181293"],
+                        ["APROVADO", "141739", "0000007928", "181300"]]
+        class Sh:
+            def worksheet(self, _):
+                return Ws()
+        mapa = ip.carregar_mapa_pedidos_por_produto_import(Sh())
+        assert ("141738", "0000007927") not in mapa
+        assert mapa[("141739", "0000007928")] == "181300"
