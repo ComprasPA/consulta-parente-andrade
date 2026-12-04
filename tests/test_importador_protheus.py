@@ -1864,3 +1864,19 @@ class TestNomeUsuarioNosPedidos:
         indice = {("100", "0000000005"): {"row_num": 7, "valores": {"PEDIDO": "100", "PRODUTO": "0000000005", "NOME USUARIO": "EDNILSONBRITO"}}}
         _, atualizacoes, dup, atualizadas, _ = self._rodar(indice)
         assert atualizadas == 0 and dup == 1
+
+
+class TestUsuariosIgnorados:
+    """BIANCAGEISSLER nao existe pro portal: linhas dele sao descartadas do
+    arquivo do Totvs antes de gravar (decisao do usuario, 2026-12-04)."""
+
+    def test_remove_so_as_linhas_do_usuario_ignorado(self):
+        df = pd.DataFrame({
+            "Numero": [1, 2, 3, 4],
+            "Nome Usuario": ["BIANCAGEISSLER", "biancageissler ", "DAIANA.LIMA", None],
+        })
+        assert ip.remover_usuarios_ignorados_import(df)["Numero"].tolist() == [3, 4]
+
+    def test_sem_coluna_nome_usuario_nao_mexe(self):
+        df = pd.DataFrame({"Numero": [1, 2]})
+        assert len(ip.remover_usuarios_ignorados_import(df)) == 2

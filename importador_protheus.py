@@ -1454,6 +1454,24 @@ def liberacao_so_aprovado_import(df):
     return df
 
 
+# Pedidos emitidos por esses usuarios do Totvs ("Nome Usuario" do MATA121) NAO
+# existem pro portal: sao descartados do arquivo antes de qualquer gravacao
+# (decisao explicita do usuario, 2026-12-04: "esse nao e para existir, pedido
+# com esse usuario deve ser excluido da base"). Sem isso o proximo arquivo do
+# Totvs traria de volta o que foi apagado da aba Pedidos.
+USUARIOS_PEDIDO_IGNORADOS_import = {"BIANCAGEISSLER"}
+
+
+def remover_usuarios_ignorados_import(df):
+    """Tira do DataFrame do MATA121 as linhas dos usuarios ignorados."""
+    if "Nome Usuario" not in df.columns:
+        return df
+    usuario = df["Nome Usuario"].map(
+        lambda v: "".join(c for c in normalizar_status_import(v if isinstance(v, str) else "") if c.isalnum())
+    )
+    return df[~usuario.isin(USUARIOS_PEDIDO_IGNORADOS_import)]
+
+
 def normalizar_colunas_descricao_pc_import(df):
     """O relatorio de Pedidos do Totvs traz DUAS colunas com o MESMO nome
     "Descricao" (o pandas renomeia a 2a pra "Descricao.1"): uma e a descricao
@@ -1489,6 +1507,7 @@ def processar_arquivo_pc_import(arquivo, spreadsheet):
     df = pd.read_excel(arquivo, sheet_name=aba_de_dados_totvs_import(arquivo), header=1)
     df = normalizar_colunas_descricao_pc_import(df)
     df = liberacao_so_aprovado_import(df)
+    df = remover_usuarios_ignorados_import(df)
     novas_linhas, atualizacoes, duplicadas, atualizadas, chaves_deste_arquivo = processar_linhas_import(
         df, MAPA_PEDIDOS_IMPORT, cabecalho_real, ALIASES_PEDIDOS_IMPORT, CAMPOS_MANUAIS_PEDIDOS_IMPORT,
         CHAVE_PEDIDOS_IMPORT, indice_existentes,
