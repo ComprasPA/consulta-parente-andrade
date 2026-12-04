@@ -65,6 +65,10 @@ MAPA_PEDIDOS_IMPORT = {
     "QTD ENTREGUE":       {"origem": "Qtd.Entregue",    "tipo": "numero"},
     "PREÇO UNITÁRIO":     {"origem": "Prc Unitario",    "tipo": "decimal"},
     "VALOR TOTAL":        {"origem": "Vlr.Total",       "tipo": "decimal"},
+    # Login do Totvs que emitiu o pedido ("Nome Usuario" do MATA121): o painel
+    # Panorama Executivo atribui o pedido ao comprador por ele. Preenche so
+    # quando a celula esta em branco (guarda quem criou, nao quem mexeu depois).
+    "NOME USUARIO":       {"origem": "Nome Usuario",    "tipo": "texto"},
 }
 ALIASES_PEDIDOS_IMPORT = {
     "SOLICITAÇÃO": ["SOLICITAÇÃO", "SOLICITACAO"],

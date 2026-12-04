@@ -1834,3 +1834,33 @@ class TestPedidoDaSolicitacaoEspelhaTotvs:
         mapa = ip.carregar_mapa_pedidos_por_produto_import(Sh())
         assert ("141738", "0000007927") not in mapa
         assert mapa[("141739", "0000007928")] == "181300"
+
+
+class TestNomeUsuarioNosPedidos:
+    """Coluna NOME USUARIO (login do Totvs que emitiu o pedido): o painel
+    Panorama Executivo atribui o pedido ao comprador por ela (2026-12-04)."""
+
+    CAB = ["PEDIDO", "PRODUTO", "NOME USUARIO"]
+
+    def _mapa(self):
+        return {k: ip.MAPA_PEDIDOS_IMPORT[k] for k in self.CAB}
+
+    def _rodar(self, indice):
+        df = pd.DataFrame({"Numero": [100], "Produto": ["5"], "Nome Usuario": ["DAIANA.LIMA"]})
+        return ip.processar_linhas_import(
+            df, self._mapa(), self.CAB, {}, [], ("PEDIDO", "PRODUTO"), indice_existentes=indice,
+        )
+
+    def test_linha_nova_grava_o_usuario(self):
+        novas, _, _, _, _ = self._rodar({})
+        assert novas[0][self.CAB.index("NOME USUARIO")] == "DAIANA.LIMA"
+
+    def test_celula_em_branco_e_preenchida(self):
+        indice = {("100", "0000000005"): {"row_num": 7, "valores": {"PEDIDO": "100", "PRODUTO": "0000000005", "NOME USUARIO": ""}}}
+        _, atualizacoes, _, atualizadas, _ = self._rodar(indice)
+        assert atualizadas == 1
+
+    def test_celula_ja_preenchida_nao_e_sobrescrita(self):
+        indice = {("100", "0000000005"): {"row_num": 7, "valores": {"PEDIDO": "100", "PRODUTO": "0000000005", "NOME USUARIO": "EDNILSONBRITO"}}}
+        _, atualizacoes, dup, atualizadas, _ = self._rodar(indice)
+        assert atualizadas == 0 and dup == 1
